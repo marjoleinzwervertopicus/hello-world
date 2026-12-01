@@ -109,6 +109,14 @@ gebeurtenissen() {
 
   regel() { printf '%s  %-25s %-20s %s\n' "$(nl_datum "$1")" "$2" "$3" "$4"; }
 
+  # Sorteert de regels en voegt identieke regels (zelfde tijd, auid, key en
+  # omschrijving) samen tot één regel met het aantal erachter, bv. "(7x)".
+  # Zo levert bijvoorbeeld een herstart van auditd (auditctl -R) één regel
+  # per key op in plaats van één per auditregel.
+  samenvoegen() {
+    sort | uniq -c | awk '{ n = $1; sub(/^ *[0-9]+ /, ""); sub(/ +$/, ""); print $0 (n > 1 ? "  (" n "x)" : "") }'
+  }
+
   risico=""; onbekend=""; buitenuren=""
 
   for k in $KEYS; do
@@ -159,17 +167,17 @@ gebeurtenissen() {
     printf '  %-16s %s\n' "$k" "${KEY_UITLEG[$k]:-}"
   done
   echo
-  if [ -n "$risico" ]; then echo "$kolomkop"; printf '%s' "$risico" | sort; else echo "(niets gevonden)"; fi
+  if [ -n "$risico" ]; then echo "$kolomkop"; printf '%s' "$risico" | samenvoegen; else echo "(niets gevonden)"; fi
 
   echo
   echo "1b. Onbekende gebruiker (auid staat niet in BEHEERDERS)"
   echo "--------------------------------------------------------"
-  if [ -n "$onbekend" ]; then echo "$kolomkop"; printf '%s' "$onbekend" | sort; else echo "(niets gevonden)"; fi
+  if [ -n "$onbekend" ]; then echo "$kolomkop"; printf '%s' "$onbekend" | samenvoegen; else echo "(niets gevonden)"; fi
 
   echo
   echo "1c. Buiten kantooruren (ma-vr $KANTOOR_VAN:00-$KANTOOR_TOT:00; niet voor auid=unset of GEEN_KANTOORURENCHECK)"
   echo "-----------------------------------------------------------------------------------"
-  if [ -n "$buitenuren" ]; then echo "$kolomkop"; printf '%s' "$buitenuren" | sort; else echo "(niets gevonden)"; fi
+  if [ -n "$buitenuren" ]; then echo "$kolomkop"; printf '%s' "$buitenuren" | samenvoegen; else echo "(niets gevonden)"; fi
 
   kop "3. Beoordeling"
   cat <<EOF
